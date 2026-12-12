@@ -1,0 +1,18 @@
+{
+  "name": "stl-transit",
+  "version": "0.3.0",
+  "description": "GTFS and GTFS-Realtime tooling for the Light Phone 3 St. Louis transit tool: feed inspection, golden-fixture generation, and feed surveillance.",
+  "author": {
+    "name": "Tyler Yancey"
+  },
+  "homepage": "https://github.com/tyleryancey/stl-transit",
+  "repository": "https://github.com/tyleryancey/stl-transit",
+  "license": "MIT",
+  "keywords": [
+    "gtfs",
+    "gtfs-realtime",
+    "transit",
+    "light-phone",
+    "metro-st-louis"
+  ]
+}

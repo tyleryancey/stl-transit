@@ -14,3 +14,6 @@ fixtures/
 snapshots/
 cache/
 .DS_Store
+
+# hosted-server snapshot store (Render build)
+.stl-data/

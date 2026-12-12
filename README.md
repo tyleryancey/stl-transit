@@ -11,7 +11,8 @@ Metro's trademarks.
 Ships as one thing usable two ways:
 
 - **CLI** — `stl ...`, 64 commands, for interactive work and cron/CI.
-- **MCP server** — `stl-mcp` on stdio, 45 tools, for Claude Cowork / Desktop / Code.
+- **MCP server** — `stl-mcp` on stdio, 45 tools, for Claude Cowork / Desktop / Code;
+  `stl-mcp-http` serves a remote-safe 42-tool subset over HTTP (see "Hosted server").
 
 Both are thin shells over `stl_transit.core.service`. See `SPEC.md` for the full
 design and the CLI-to-MCP contract; `tests/test_wiring.py` enforces it.
@@ -106,6 +107,49 @@ timeout, and row/byte caps. `DROP TABLE routes` comes back as a structured
 > mitigation for a larger surface is the question-to-tool index at the top of
 > the server instructions, so a cold-start model does not have to read 45
 > descriptions to find its entry point.
+
+## Claude plugin
+
+`plugin/` is the Claude plugin (MCP server + the `stl-transit-workflows` skill),
+and `.claude-plugin/marketplace.json` makes this repo a plugin marketplace:
+
+```bash
+claude plugin marketplace add tyleryancey/stl-transit
+claude plugin install stl-transit@stl-transit
+```
+
+The plugin starts the server through `plugin/bin/stl-mcp`, which uses a local
+checkout's `.venv` when there is one and otherwise runs the package from GitHub
+with `uvx`, so it no longer depends on absolute paths. See `plugin/README.md`.
+
+## Hosted server (remote MCP)
+
+`stl-mcp-http` serves the tools over streamable HTTP for clients that cannot run
+a local process: claude.ai on the web and phone, and cloud sessions. It is the
+same code with a **remote-safe subset**: the tools that take a filesystem path
+(`stl_oracle_generate`, `stl_oracle_verify`, `stl_bundle_size_report`) stay
+local-only, and `stl_support_diff_device` accepts inline JSON only, because on a
+shared host a caller-chosen path is an arbitrary file read or write. That leaves
+42 tools. The server is stateless and answers with plain JSON.
+
+| Variable | Meaning |
+|---|---|
+| `PORT` / `HOST` | listen address (default `0.0.0.0:8000`; most hosts set `PORT`) |
+| `STL_MCP_PATH_TOKEN` | optional secret path segment: the endpoint becomes `/mcp/<token>` and every other path is 404, so the URL works as the credential |
+| `STL_HOME` | snapshot store |
+
+Deployment (Render, free web service):
+
+```text
+Build:  pip install . && (stl snapshot fetch metro_gtfs && stl gtfs import || echo "GTFS prefetch skipped")
+Start:  stl-mcp-http
+Env:    STL_HOME=/opt/render/project/src/.stl-data   STL_MCP_PATH_TOKEN=<random>
+```
+
+Prefetching in the build means a cold start does not wait on Metro. Free
+instances sleep after ~15 idle minutes, so the first call after a break can
+take up to a minute. Add the server to Claude under Settings → Connectors →
+Add custom connector, with the full `https://…/mcp/<token>` URL.
 
 ## The parts that carry the most weight
 
