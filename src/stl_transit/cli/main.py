@@ -162,9 +162,14 @@ def snapshot_sources(as_json: bool = typer.Option(False, "--json")) -> None:
 @snapshot_app.command("fetch")
 def snapshot_fetch(source: str = typer.Argument("metro_gtfs"),
                    force: bool = typer.Option(False, "--force"),
+                   mirror_fallback: bool = typer.Option(
+                       None, "--mirror-fallback/--no-mirror-fallback",
+                       help="If the source refuses the download, use its mirror "
+                            "(default: $STL_MIRROR_FALLBACK)."),
                    as_json: bool = typer.Option(False, "--json")) -> None:
     """Download a feed into the snapshot store."""
-    emit(guard(service.snapshot_fetch, source=source, force=force), as_json)
+    emit(guard(service.snapshot_fetch, source=source, force=force,
+               mirror_fallback=mirror_fallback), as_json)
 
 
 @snapshot_app.command("list")

@@ -49,6 +49,12 @@ class NetworkUnavailable(StlError):
     exit_code = 5
 
 
+class FeedRefused(NetworkUnavailable):
+    """The server answered, with a 4xx. Retrying the same request will not help."""
+
+    code = "FEED_REFUSED"
+
+
 class FeedStale(StlError):
     code = "FEED_STALE"
     exit_code = 6

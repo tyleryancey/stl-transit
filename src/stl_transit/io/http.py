@@ -17,7 +17,7 @@ from urllib.parse import urlparse
 import httpx
 
 from ..config import HttpConfig
-from ..errors import NetworkUnavailable
+from ..errors import FeedRefused, NetworkUnavailable
 
 _last_request: dict[str, float] = {}
 
@@ -97,6 +97,18 @@ def fetch(
                 time.sleep(delay)
                 delay *= 2
                 continue
+            if resp.status_code >= 400:
+                host = urlparse(url).netloc
+                raise FeedRefused(
+                    f"HTTP {resp.status_code} from {host} for {url}.",
+                    remedy="The server refused the request, so retrying will not help. "
+                    "Some sites refuse requests from cloud hosts. For a feed with a "
+                    "mirror (metro_gtfs), fetch with mirror fallback on "
+                    "(`stl snapshot fetch --mirror-fallback`, or STL_MIRROR_FALLBACK=1), "
+                    "or import an archive with `stl snapshot import`.",
+                    url=url,
+                    status=resp.status_code,
+                )
             resp.raise_for_status()
             if cache_file:
                 cache_file.write_text(

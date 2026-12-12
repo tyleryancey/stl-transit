@@ -7,6 +7,7 @@ exits, never prompts (spec 2.1).
 from __future__ import annotations
 
 import json
+import os
 import sys
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
@@ -15,7 +16,14 @@ from zoneinfo import ZoneInfo
 
 from .. import __version__
 from ..config import Config, load_config
-from ..errors import PageNotFound, SnapshotNotFound, SourceNotFound, StlError, UsageError
+from ..errors import (
+    NetworkUnavailable,
+    PageNotFound,
+    SnapshotNotFound,
+    SourceNotFound,
+    StlError,
+    UsageError,
+)
 from ..io import http
 from ..io.clock import AGENCY_TZ, now_local
 from ..io.db import build_sqlite, connect_ro, run_query
@@ -134,12 +142,21 @@ def snapshot_show(ref: str, store: Store | None = None) -> dict[str, Any]:
     return _ok({"manifest": snap.manifest, "path": str(snap.path)})
 
 
+def _env_flag(name: str) -> bool:
+    return os.environ.get(name, "").strip().lower() in ("1", "true", "yes", "on")
+
+
 def snapshot_fetch(source: str = DEFAULT_GTFS_SOURCE, force: bool = False,
-                   store: Store | None = None, config: Config | None = None) -> dict[str, Any]:
+                   store: Store | None = None, config: Config | None = None,
+                   mirror_fallback: bool | None = None) -> dict[str, Any]:
     """Download a feed into the snapshot store.
 
     Uses conditional requests: an unchanged feed costs a 304 and returns
     `unchanged=True` without creating a duplicate snapshot.
+
+    With `mirror_fallback` on (default: $STL_MIRROR_FALLBACK), a source that
+    names a mirror is fetched from that mirror when its own URL fails. The
+    snapshot then records the mirror URL, and the result carries a warning.
     """
     store, config = _ctx(store, config)
     src = config.source(source)
@@ -149,14 +166,29 @@ def snapshot_fetch(source: str = DEFAULT_GTFS_SOURCE, force: bool = False,
             remedy=src.discovery_notes or "Set `url` for this source in sources.toml.",
             source=source,
         )
-    res = http.fetch(src.url, config.http, cache_dir=None if force else store.http_cache,
-                     conditional=not force)
+    if mirror_fallback is None:
+        mirror_fallback = _env_flag("STL_MIRROR_FALLBACK")
+    url, extra, warnings = src.url, {"entity": src.entity}, []
+    try:
+        res = http.fetch(url, config.http, cache_dir=None if force else store.http_cache,
+                         conditional=not force)
+    except NetworkUnavailable as exc:
+        if not (mirror_fallback and src.mirror):
+            raise
+        url = config.mirror_url(src.mirror)
+        extra.update({"mirror": src.mirror, "primary_url": src.url,
+                      "primary_error": exc.message})
+        warnings.append(f"{exc.message} Fetched the {src.mirror} mirror instead, which "
+                        "can lag Metro's own feed by a day or more.")
+        res = http.fetch(url, config.http, cache_dir=None if force else store.http_cache,
+                         conditional=not force)
+    via = {"via_mirror": extra["mirror"]} if "mirror" in extra else {}
     if res.not_modified:
         existing = store.list(source=source)
         return _ok(
             {"unchanged": True, "status": 304,
-             "snapshot_id": existing[0].snapshot_id if existing else None},
-            warnings=["Feed unchanged since last fetch (HTTP 304)."],
+             "snapshot_id": existing[0].snapshot_id if existing else None, **via},
+            warnings=warnings + ["Feed unchanged since last fetch (HTTP 304)."],
         )
     from ..io.store import sha256_bytes
 
@@ -164,14 +196,16 @@ def snapshot_fetch(source: str = DEFAULT_GTFS_SOURCE, force: bool = False,
     kind = "gtfs" if src.kind == "gtfs" else "rt"
     dupe = store.find_by_digest(kind, source, digest)
     if dupe and not force:
-        return _ok({"unchanged": True, "status": res.status, "snapshot_id": dupe.snapshot_id},
-                   warnings=["Byte-identical to an existing snapshot; not re-stored."])
+        return _ok({"unchanged": True, "status": res.status, "snapshot_id": dupe.snapshot_id,
+                    **via},
+                   warnings=warnings + ["Byte-identical to an existing snapshot; not re-stored."])
     filename = "source.zip" if src.kind == "gtfs" else "feed.pb"
-    snap = store.put(kind, source, res.content, filename, src.url,
-                     extra={"http_headers": res.headers, "entity": src.entity})
+    snap = store.put(kind, source, res.content, filename, url,
+                     extra={"http_headers": res.headers, **extra})
     return _ok({"unchanged": False, "status": res.status, "snapshot_id": snap.snapshot_id,
                 "bytes": len(res.content), "sha256": digest,
-                "elapsed_seconds": round(res.elapsed_seconds, 2)})
+                "elapsed_seconds": round(res.elapsed_seconds, 2), **via},
+               warnings=warnings)
 
 
 def snapshot_import(path: str, source: str = DEFAULT_GTFS_SOURCE, kind: str = "gtfs",

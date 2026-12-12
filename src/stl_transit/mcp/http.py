@@ -43,7 +43,10 @@ REMOTE DEPLOYMENT. This is the hosted copy of the server. Tools that take a
 filesystem path (stl_oracle_generate, stl_oracle_verify, stl_bundle_size_report)
 exist only in the local stdio server, and stl_support_diff_device accepts inline
 JSON only. Snapshots live on the host's disk and can disappear when it restarts;
-if a tool reports no snapshot, call stl_snapshot_fetch first.
+if a tool reports no snapshot, call stl_snapshot_fetch first. Metro's website
+can refuse requests from cloud hosts (error code FEED_REFUSED). The static
+GTFS then comes from the Mobility Database mirror, but realtime feeds have no
+mirror: if they are refused, say so plainly and answer from the schedule.
 """
 
 

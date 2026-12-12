@@ -137,6 +137,7 @@ shared host a caller-chosen path is an arbitrary file read or write. That leaves
 | `PORT` / `HOST` | listen address (default `0.0.0.0:8000`; most hosts set `PORT`) |
 | `STL_MCP_PATH_TOKEN` | optional secret path segment: the endpoint becomes `/mcp/<token>` and every other path is 404, so the URL works as the credential |
 | `STL_HOME` | snapshot store |
+| `STL_MIRROR_FALLBACK` | `1` to fetch the static GTFS from the Mobility Database copy when metrostlouis.org refuses the download (it answers some cloud hosts with 403). Same as `stl snapshot fetch --mirror-fallback` |
 
 Deployment (Render, free web service):
 
@@ -144,7 +145,15 @@ Deployment (Render, free web service):
 Build:  pip install . && (stl snapshot fetch metro_gtfs && stl gtfs import || echo "GTFS prefetch skipped")
 Start:  stl-mcp-http
 Env:    STL_HOME=/opt/render/project/src/.stl-data   STL_MCP_PATH_TOKEN=<random>
+        STL_MIRROR_FALLBACK=1
 ```
+
+Metro's site answers Render with HTTP 403, so the build's fetch falls back to
+Mobility Database (`files.mobilitydatabase.org/mdb-190/latest.zip`). The
+snapshot records the mirror URL and the refused one, and the fetch result says
+which copy it used. The mirror can lag Metro by a day or more. Realtime feeds
+have no mirror: if Metro refuses them too, the realtime tools return
+`FEED_REFUSED` and the schedule tools keep working.
 
 Prefetching in the build means a cold start does not wait on Metro. Free
 instances sleep after ~15 idle minutes, so the first call after a break can
