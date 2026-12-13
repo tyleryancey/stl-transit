@@ -118,7 +118,7 @@ claude plugin marketplace add tyleryancey/stl-transit
 claude plugin install stl-transit@stl-transit
 ```
 
-The plugin starts the server through `plugin/bin/stl-mcp`, which uses a local
+The plugin starts the server through `plugin/scripts/start-mcp.sh`, which uses a local
 checkout's `.venv` when there is one and otherwise runs the package from GitHub
 with `uvx`, so it no longer depends on absolute paths. See `plugin/README.md`.
 

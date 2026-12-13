@@ -8,7 +8,7 @@
       "name": "stl-transit",
       "source": "./plugin",
       "description": "GTFS and GTFS-Realtime tooling for the Light Phone 3 St. Louis transit tool: feed inspection, golden-fixture generation, and feed surveillance.",
-      "version": "0.3.0"
+      "version": "0.3.1"
     }
   ]
 }

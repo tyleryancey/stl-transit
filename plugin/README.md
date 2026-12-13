@@ -15,7 +15,8 @@ Built for developing the Light Phone 3 St. Louis transit tool.
 
 ## How the server starts
 
-`.mcp.json` runs `bin/stl-mcp`, a small launcher that picks the first of:
+`.mcp.json` runs `scripts/start-mcp.sh` with `sh`, a small launcher that picks
+the first of:
 
 1. **A local checkout with a venv** — `$STL_TRANSIT_REPO`, else
    `~/Projects/stl-transit/.venv/bin/stl-mcp`. Snapshots stay next to the code
@@ -26,7 +27,9 @@ Built for developing the Light Phone 3 St. Louis transit tool.
    Pin a version with `STL_TRANSIT_REF` (a tag, branch or commit).
 
 Versions up to 0.2.1 hard-coded `/Users/tyleryancey/Projects/...` and failed to
-start anywhere else (`ENOENT` in cloud sessions). 0.3.0 fixes that.
+start anywhere else (`ENOENT` in cloud sessions). 0.3.0 fixes that. 0.3.1 moves
+the launcher from `bin/` to `scripts/`, because claude.ai refuses uploaded
+plugins that ship a top-level `bin/` directory.
 
 Requires Python 3.12+. No API keys — every source is public and unauthenticated.
 In a cloud session the server starts, but fetching data also needs

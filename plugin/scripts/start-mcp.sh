@@ -6,6 +6,9 @@
 # 2. Otherwise run the package straight from GitHub with uvx: no clone, no
 #    absolute paths, works on any Mac or Linux box (including cloud sessions)
 #    that has uv. Snapshots then live in ~/.local/share/stl-transit.
+#
+# .mcp.json runs this file with sh. It lives in scripts/, not bin/: claude.ai
+# refuses uploaded plugins that ship a top-level bin/ directory.
 set -eu
 
 for repo in "${STL_TRANSIT_REPO:-}" "$HOME/Projects/stl-transit"; do
