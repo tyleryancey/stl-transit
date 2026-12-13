@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "stl-transit": {
+      "command": "sh",
+      "args": [
+        "${CLAUDE_PLUGIN_ROOT}/bin/stl-mcp"
+      ]
+    }
+  }
+}

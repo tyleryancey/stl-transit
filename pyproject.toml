@@ -1,6 +1,6 @@
 [project]
 name = "stl-transit"
-version = "0.1.0"
+version = "0.2.0"
 description = "Developer tooling for the Light Phone 3 St. Louis transit tool: GTFS/GTFS-RT inspection, test-oracle generation, and feed surveillance."
 requires-python = ">=3.12"
 dependencies = [
@@ -9,6 +9,7 @@ dependencies = [
     "httpx>=0.27",
     "pydantic>=2.7",
     "rich>=13",
+    "uvicorn>=0.30",
 ]
 
 [project.optional-dependencies]
@@ -17,6 +18,7 @@ dev = ["pytest>=8.0"]
 [project.scripts]
 stl = "stl_transit.cli.main:app"
 stl-mcp = "stl_transit.mcp.server:main"
+stl-mcp-http = "stl_transit.mcp.http:main"
 
 [build-system]
 requires = ["setuptools>=68"]

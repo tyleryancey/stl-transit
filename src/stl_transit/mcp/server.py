@@ -138,7 +138,8 @@ async def stl_snapshot_list(kind: str | None = None, source: str | None = None,
 
 
 @mcp.tool(name="stl_snapshot_fetch", annotations=NETWORK)
-async def stl_snapshot_fetch(source: str = "metro_gtfs", force: bool = False) -> str:
+async def stl_snapshot_fetch(source: str = "metro_gtfs", force: bool = False,
+                             mirror_fallback: bool | None = None) -> str:
     """Download a feed from the network into the local snapshot store.
 
     Uses conditional requests, so an unchanged feed returns unchanged=true and
@@ -148,8 +149,12 @@ async def stl_snapshot_fetch(source: str = "metro_gtfs", force: bool = False) ->
     Args:
         source: 'metro_gtfs', 'metro_rt_trips', 'metro_rt_vehicles', 'metro_rt_alerts'.
         force: bypass the conditional-request cache.
+        mirror_fallback: if Metro refuses the static GTFS download (code
+            FEED_REFUSED), fetch the Mobility Database copy instead. Omit to use
+            the server's STL_MIRROR_FALLBACK setting. Realtime feeds have no mirror.
     """
-    return _call(service.snapshot_fetch, source=source, force=force)
+    return _call(service.snapshot_fetch, source=source, force=force,
+                 mirror_fallback=mirror_fallback)
 
 
 # -------------------------------------------------------------------- gtfs --

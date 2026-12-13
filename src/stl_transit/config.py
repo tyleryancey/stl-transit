@@ -37,6 +37,7 @@ class Source:
     unresolved: bool = False
     seasonal: bool = False
     discovery_notes: str = ""
+    mirror: str = ""  # key in [mirrors.*]; used only when mirror fallback is on
 
     @property
     def usable(self) -> bool:
@@ -68,6 +69,17 @@ class Config:
                 remedy="Run `stl snapshot sources` to list configured sources.",
                 available=sorted(self.feeds),
             ) from None
+
+    def mirror_url(self, name: str) -> str:
+        """URL of the newest copy a mirror holds (its `latest_url`)."""
+        url = (self.mirrors.get(name) or {}).get("latest_url", "")
+        if not url:
+            raise SourceNotFound(
+                f"No mirror named {name!r} with a latest_url.",
+                remedy="Add latest_url under [mirrors.<name>] in sources.toml.",
+                available=sorted(self.mirrors),
+            )
+        return url
 
 
 @lru_cache(maxsize=4)

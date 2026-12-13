@@ -19,6 +19,9 @@ agency = "Metro Transit - St. Louis"
 timezone = "America/Chicago"
 terms_url = "https://www.metrostlouis.org/developer-resources/"
 region = "MO+IL"
+# Used only with mirror fallback on (--mirror-fallback or STL_MIRROR_FALLBACK=1),
+# when metrostlouis.org refuses the download, as it does for some cloud hosts.
+mirror = "mobility_database"
 
 [feeds.metro_rt_trips]
 kind = "gtfs-rt"
@@ -73,6 +76,9 @@ discovery_notes = "Developer page at looptrolley.com/resources mirrors Metro's t
 feed_id = "mdb-190"
 feed_page = "https://mobilitydatabase.org/feeds/gtfs/mdb-190"
 files_base = "https://files.mobilitydatabase.org/mdb-190/"
+# Mobility Database's copy of Metro's zip, refreshed on its own schedule, so it
+# can lag metrostlouis.org by a day or more.
+latest_url = "https://files.mobilitydatabase.org/mdb-190/latest.zip"
 
 # ------------------------------------------------------------------ Pages ----
 # Human-readable sources the app bundles at build time. Hash the EXTRACTED
