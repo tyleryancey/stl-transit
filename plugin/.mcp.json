@@ -3,7 +3,7 @@
     "stl-transit": {
       "command": "sh",
       "args": [
-        "${CLAUDE_PLUGIN_ROOT}/bin/stl-mcp"
+        "${CLAUDE_PLUGIN_ROOT}/scripts/start-mcp.sh"
       ]
     }
   }
